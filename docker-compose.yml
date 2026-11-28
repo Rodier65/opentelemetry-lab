@@ -1,0 +1,50 @@
+services:
+  otel-collector:
+    image: otel/opentelemetry-collector-contrib:latest
+    container_name: otel-collector
+
+    command:
+      - "--config=/etc/otelcol-contrib/config.yaml"
+
+    volumes:
+      - ./otel-collector/otel-config.yml:/etc/otelcol-contrib/config.yaml:ro
+
+    ports:
+      - "4317:4317"
+      - "4318:4318"
+      - "13133:13133"
+
+    networks:
+      - applications-network
+
+  tempo:
+    image: grafana/tempo:latest
+    container_name: tempo
+
+    command:
+      - "-config.file=/etc/tempo/tempo.yaml"
+
+    volumes:
+      - ./tempo/tempo.yaml:/etc/tempo/tempo.yaml:ro
+      - ./tempo/tempo-data:/var/tempo
+
+    ports:
+      - "3200:3200"
+
+    networks:
+      - applications-network
+
+  otel-demo-app:
+    build:
+      context: ./app
+
+    container_name: otel-demo-app
+    restart: "no"
+
+    networks:
+      - applications-network
+
+networks:
+  applications-network:
+    external: true
+    name: applications-network
