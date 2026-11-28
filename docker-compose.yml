@@ -37,9 +37,17 @@ services:
   otel-demo-app:
     build:
       context: ./app
-
     container_name: otel-demo-app
     restart: "no"
+
+    environment:
+      OTEL_SERVICE_NAME: otel-demo-app
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4317
+      APP_ENVIRONMENT: lab
+      PORT: 8080
+
+    ports:
+      - "8080:8080"
 
     networks:
       - applications-network
