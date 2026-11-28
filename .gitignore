@@ -1,0 +1,5 @@
+tempo/tempo-data/
+.env
+*.log
+__pycache__/
+*.pyc
