@@ -1,4 +1,5 @@
 import os
+import time
 
 from flask import Flask, Response, jsonify, request
 
@@ -91,13 +92,36 @@ meter = metrics.get_meter(__name__)
 
 
 # ============================================================
-# Métrique : requêtes HTTP
+# Métrique : compteur des requêtes HTTP
 # ============================================================
 
 request_counter = meter.create_counter(
     "app_http_requests",
     description="Total number of HTTP requests",
     unit="1",
+)
+
+
+# ============================================================
+# Métrique : histogramme de latence HTTP
+# Bornes exprimées en secondes
+# ============================================================
+
+request_duration = meter.create_histogram(
+    "app_http_request_duration",
+    description="HTTP request duration",
+    unit="s",
+    explicit_bucket_boundaries_advisory=[
+        0.001,  # 1 ms
+        0.005,  # 5 ms
+        0.010,  # 10 ms
+        0.025,  # 25 ms
+        0.050,  # 50 ms
+        0.100,  # 100 ms
+        0.250,  # 250 ms
+        0.500,  # 500 ms
+        1.000,  # 1 second
+    ],
 )
 
 
@@ -119,27 +143,45 @@ FlaskInstrumentor().instrument_app(
 
 
 # ============================================================
-# Compteur HTTP
+# Démarrage du chronomètre HTTP
+# ============================================================
+
+@app.before_request
+def start_request_timer():
+    request.start_time = time.perf_counter()
+
+
+# ============================================================
+# Compteur et histogramme HTTP
 # ============================================================
 
 @app.after_request
-def count_request(response):
+def record_request_metrics(response):
 
     if request.path not in (
         "/health",
         "/metrics",
     ):
+        duration = time.perf_counter() - request.start_time
+
+        attributes = {
+            "route": (
+                request.url_rule.rule
+                if request.url_rule
+                else "unknown"
+            ),
+            "method": request.method,
+            "status": str(response.status_code),
+        }
+
         request_counter.add(
             1,
-            {
-                "route": (
-                    request.url_rule.rule
-                    if request.url_rule
-                    else "unknown"
-                ),
-                "method": request.method,
-                "status": str(response.status_code),
-            },
+            attributes,
+        )
+
+        request_duration.record(
+            duration,
+            attributes,
         )
 
     return response
