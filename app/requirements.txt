@@ -5,3 +5,5 @@ opentelemetry-instrumentation
 flask
 opentelemetry-instrumentation-flask
 opentelemetry-exporter-otlp-proto-grpc
+opentelemetry-exporter-prometheus
+prometheus-client
